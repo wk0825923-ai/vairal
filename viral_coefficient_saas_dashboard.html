@@ -1,0 +1,347 @@
+
+<h2 class="sr-only">バイラル係数計算システム — SaaSダッシュボード。スライダーでK係数・LTV・成長シミュレーションをリアルタイム計算。</h2>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.app{font-family:var(--font-sans);padding:0 0 2rem}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:1.125rem 0 1.25rem;border-bottom:0.5px solid var(--color-border-tertiary);margin-bottom:1.5rem}
+.topbar-left{display:flex;align-items:center;gap:10px}
+.logo-mark{width:30px;height:30px;border-radius:8px;background:#185FA5;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:500}
+.topbar-title{font-size:15px;font-weight:500;color:var(--color-text-primary)}
+.topbar-sub{font-size:12px;color:var(--color-text-tertiary);margin-top:1px}
+.badge-k{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;padding:4px 10px;border-radius:20px;transition:background .2s,color .2s}
+.badge-green{background:#EAF3DE;color:#27500A}
+.badge-amber{background:#FAEEDA;color:#633806}
+.badge-red{background:#FCEBEB;color:#791F1F}
+
+.kpi-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:1.25rem}
+.kpi{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem 1.125rem;position:relative;overflow:hidden}
+.kpi-accent{position:absolute;top:0;left:0;width:3px;height:100%;border-radius:3px 0 0 3px}
+.kpi-label{font-size:11px;color:var(--color-text-tertiary);letter-spacing:.04em;margin-bottom:6px;display:flex;align-items:center;gap:5px}
+.kpi-val{font-size:24px;font-weight:500;color:var(--color-text-primary);line-height:1}
+.kpi-sub{font-size:11px;color:var(--color-text-tertiary);margin-top:5px}
+
+.main-grid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:12px;align-items:start}
+.panel{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1.125rem}
+.panel-header{font-size:11px;font-weight:500;color:var(--color-text-tertiary);letter-spacing:.06em;margin-bottom:1rem;display:flex;align-items:center;gap:6px}
+
+.sl-group{margin-bottom:1rem}
+.sl-group:last-child{margin-bottom:0}
+.sl-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+.sl-name{font-size:12px;color:var(--color-text-secondary)}
+.sl-val{font-size:13px;font-weight:500;color:var(--color-text-primary)}
+input[type=range]{width:100%;accent-color:#185FA5}
+
+.sep{height:0.5px;background:var(--color-border-tertiary);margin:1rem 0}
+
+.tab-bar{display:flex;gap:2px;margin-bottom:1rem;background:var(--color-background-secondary);padding:3px;border-radius:var(--border-radius-md)}
+.tab{flex:1;font-size:12px;padding:5px 4px;border:none;background:transparent;color:var(--color-text-secondary);border-radius:6px;cursor:pointer;font-family:var(--font-sans)}
+.tab.on{background:var(--color-background-primary);color:var(--color-text-primary);font-weight:500;border:0.5px solid var(--color-border-tertiary)}
+.legend-row{display:flex;gap:12px;margin-bottom:10px}
+.leg{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--color-text-secondary)}
+.leg-dot{width:8px;height:8px;border-radius:2px}
+.chart-wrap{position:relative;width:100%;height:200px}
+
+.heat-wrap{overflow-x:auto}
+.heat-table{border-collapse:collapse;width:100%;font-size:11px}
+.heat-table th{padding:5px 8px;color:var(--color-text-tertiary);font-weight:400;text-align:center;white-space:nowrap}
+.heat-table td{padding:5px 6px;text-align:center;border-radius:4px;font-weight:500;cursor:default}
+.ht-label{text-align:left!important;color:var(--color-text-secondary);font-weight:400}
+
+.bottom-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.formula{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.75rem 1rem;font-family:var(--font-mono);font-size:11px;color:var(--color-text-secondary);line-height:1.7}
+</style>
+
+<div class="app">
+
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo-mark"><i class="ti ti-chart-line" style="font-size:15px" aria-hidden="true"></i></div>
+    <div>
+      <div class="topbar-title">Viral Growth Simulator</div>
+      <div class="topbar-sub">バイラル係数・LTV・成長シミュレーション</div>
+    </div>
+  </div>
+  <span class="badge-k badge-green" id="top-badge"><i class="ti ti-rocket" style="font-size:13px" aria-hidden="true"></i><span id="top-badge-txt">K = 1.00 — 超バイラル</span></span>
+</div>
+
+<div class="kpi-row">
+  <div class="kpi">
+    <div class="kpi-accent" style="background:#185FA5"></div>
+    <div class="kpi-label"><i class="ti ti-trending-up" style="font-size:13px" aria-hidden="true"></i>K係数</div>
+    <div class="kpi-val" id="k-v">1.00</div>
+    <div class="kpi-sub">招待数 × CV率</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-accent" style="background:#1D9E75"></div>
+    <div class="kpi-label"><i class="ti ti-percentage" style="font-size:13px" aria-hidden="true"></i>月次成長率</div>
+    <div class="kpi-val" id="mgr-v">+0.0%</div>
+    <div class="kpi-sub">サイクル考慮済み</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-accent" style="background:#BA7517"></div>
+    <div class="kpi-label"><i class="ti ti-coins" style="font-size:13px" aria-hidden="true"></i>LTV / CAC</div>
+    <div class="kpi-val" id="ltvcac-v">0.0x</div>
+    <div class="kpi-sub" id="ltvcac-sub">—</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-accent" style="background:#534AB7"></div>
+    <div class="kpi-label"><i class="ti ti-users" style="font-size:13px" aria-hidden="true"></i>期末ユーザー数</div>
+    <div class="kpi-val" id="final-v">—</div>
+    <div class="kpi-sub" id="final-sub">—ヶ月後</div>
+  </div>
+</div>
+
+<div class="main-grid">
+
+  <div>
+    <div class="panel">
+      <div class="panel-header"><i class="ti ti-adjustments-horizontal" style="font-size:13px" aria-hidden="true"></i>パラメーター</div>
+
+      <div class="sl-group">
+        <div class="sl-top"><span class="sl-name">招待数 / ユーザー</span><span class="sl-val" id="o-inv">5.0</span></div>
+        <input type="range" min="0.5" max="20" step="0.5" value="5" id="inv">
+      </div>
+      <div class="sl-group">
+        <div class="sl-top"><span class="sl-name">コンバージョン率</span><span class="sl-val" id="o-cv">20%</span></div>
+        <input type="range" min="1" max="100" step="1" value="20" id="cv">
+      </div>
+      <div class="sl-group">
+        <div class="sl-top"><span class="sl-name">サイクルタイム（日）</span><span class="sl-val" id="o-cyc">7日</span></div>
+        <input type="range" min="1" max="60" step="1" value="7" id="cyc">
+      </div>
+      <div class="sl-group">
+        <div class="sl-top"><span class="sl-name">月次チャーン率</span><span class="sl-val" id="o-chu">5.0%</span></div>
+        <input type="range" min="0" max="30" step="0.5" value="5" id="chu">
+      </div>
+
+      <div class="sep"></div>
+
+      <div class="sl-group">
+        <div class="sl-top"><span class="sl-name">初期ユーザー数</span><span class="sl-val" id="o-ini">1,000</span></div>
+        <input type="range" min="10" max="10000" step="10" value="1000" id="ini">
+      </div>
+      <div class="sl-group">
+        <div class="sl-top"><span class="sl-name">ARPU（月次 ¥）</span><span class="sl-val" id="o-arp">¥3,000</span></div>
+        <input type="range" min="100" max="50000" step="100" value="3000" id="arp">
+      </div>
+      <div class="sl-group">
+        <div class="sl-top"><span class="sl-name">CAC（獲得コスト ¥）</span><span class="sl-val" id="o-cac">¥5,000</span></div>
+        <input type="range" min="100" max="50000" step="100" value="5000" id="cac">
+      </div>
+      <div class="sl-group">
+        <div class="sl-top"><span class="sl-name">シミュレーション期間</span><span class="sl-val" id="o-mo">12ヶ月</span></div>
+        <input type="range" min="3" max="24" step="1" value="12" id="mo">
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:12px">
+      <div class="panel-header"><i class="ti ti-math-function" style="font-size:13px" aria-hidden="true"></i>計算式</div>
+      <div class="formula">K = i × cr<br>LTV = ARPU ÷ churn<br>月次成長 = K^(30/T) − churn<br>NRR = (1 + 月次成長) × 100</div>
+      <div class="sep"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.625rem .75rem">
+          <div style="font-size:10px;color:var(--color-text-tertiary);margin-bottom:3px">LTV</div>
+          <div style="font-size:16px;font-weight:500;color:var(--color-text-primary)" id="ltv-v">—</div>
+        </div>
+        <div style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.625rem .75rem">
+          <div style="font-size:10px;color:var(--color-text-tertiary);margin-bottom:3px">回収期間</div>
+          <div style="font-size:16px;font-weight:500;color:var(--color-text-primary)" id="pay-v">—</div>
+        </div>
+        <div style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.625rem .75rem">
+          <div style="font-size:10px;color:var(--color-text-tertiary);margin-bottom:3px">NRR</div>
+          <div style="font-size:16px;font-weight:500;color:var(--color-text-primary)" id="nrr-v">—</div>
+        </div>
+        <div style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.625rem .75rem">
+          <div style="font-size:10px;color:var(--color-text-tertiary);margin-bottom:3px">バイラル追加</div>
+          <div style="font-size:16px;font-weight:500;color:var(--color-text-primary)" id="vadd-v">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="panel">
+      <div class="panel-header"><i class="ti ti-chart-area-line" style="font-size:13px" aria-hidden="true"></i>成長シミュレーション</div>
+      <div class="tab-bar">
+        <button class="tab on" onclick="switchTab('users',this)">ユーザー推移</button>
+        <button class="tab" onclick="switchTab('revenue',this)">累積収益</button>
+        <button class="tab" onclick="switchTab('cycles',this)">サイクル別</button>
+      </div>
+      <div class="legend-row" id="leg-row"></div>
+      <div class="chart-wrap">
+        <canvas id="gc" role="img" aria-label="バイラル成長シミュレーション"></canvas>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:12px">
+      <div class="panel-header"><i class="ti ti-table" style="font-size:13px" aria-hidden="true"></i>感度分析 — K係数ヒートマップ</div>
+      <div class="heat-wrap"><table class="heat-table" id="htable"></table></div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+let gChart, curTab='users';
+const $=id=>document.getElementById(id);
+
+const cfg=[
+  {id:'inv',out:'o-inv',fmt:v=>parseFloat(v).toFixed(1)},
+  {id:'cv',out:'o-cv',fmt:v=>v+'%'},
+  {id:'cyc',out:'o-cyc',fmt:v=>v+'日'},
+  {id:'chu',out:'o-chu',fmt:v=>parseFloat(v).toFixed(1)+'%'},
+  {id:'ini',out:'o-ini',fmt:v=>(+v).toLocaleString()},
+  {id:'arp',out:'o-arp',fmt:v=>'¥'+(+v).toLocaleString()},
+  {id:'cac',out:'o-cac',fmt:v=>'¥'+(+v).toLocaleString()},
+  {id:'mo',out:'o-mo',fmt:v=>v+'ヶ月'},
+];
+cfg.forEach(c=>$(c.id).addEventListener('input',()=>{$(c.out).textContent=c.fmt($(c.id).value);upd()}));
+
+function vals(){
+  return{
+    i:parseFloat($('inv').value),
+    cr:parseFloat($('cv').value)/100,
+    T:parseFloat($('cyc').value),
+    ch:parseFloat($('chu').value)/100,
+    n0:parseFloat($('ini').value),
+    arpu:parseFloat($('arp').value),
+    cac:parseFloat($('cac').value),
+    M:parseInt($('mo').value)
+  };
+}
+
+function sim(v){
+  const cpm=30/v.T, kc=v.i*v.cr;
+  const labels=[],org=[],vir=[];
+  let u=v.n0;
+  for(let m=0;m<=v.M;m++){
+    labels.push('M'+m);
+    const o=Math.max(0,Math.round(v.n0*Math.pow(1-v.ch,m)));
+    const vv=Math.max(0,Math.round(u-o));
+    org.push(o); vir.push(vv);
+    const gain=u*(Math.pow(kc,cpm)-1);
+    u=Math.max(0,Math.round(u+gain-u*v.ch));
+  }
+  return{labels,org,vir,final:u};
+}
+
+function simRev(v){
+  const cpm=30/v.T,kc=v.i*v.cr;
+  let u=v.n0,cum=0;
+  const labels=['M0'],rev=[0];
+  for(let m=1;m<=v.M;m++){
+    labels.push('M'+m);
+    cum+=u*v.arpu;
+    rev.push(Math.round(cum/10000));
+    const gain=u*(Math.pow(kc,cpm)-1);
+    u=Math.max(0,Math.round(u+gain-u*v.ch));
+  }
+  return{labels,rev};
+}
+
+function simCyc(v){
+  const kc=v.i*v.cr, total=Math.min(Math.ceil(v.M*30/v.T),32);
+  const labels=[],cnt=[];
+  let u=v.n0;
+  const churnPerCyc=v.ch/(30/v.T);
+  for(let c=0;c<=total;c++){
+    labels.push('C'+c);
+    cnt.push(Math.max(0,Math.round(u)));
+    u=Math.max(0,u*kc-u*churnPerCyc+u);
+  }
+  return{labels,cnt};
+}
+
+function switchTab(t,el){
+  curTab=t;
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+  el.classList.add('on');
+  upd();
+}
+
+function upd(){
+  const v=vals();
+  const K=v.i*v.cr;
+  const cpm=30/v.T;
+  const kM=Math.pow(K,cpm);
+  const mgr=(kM-1-v.ch)*100;
+  const ltv=v.ch>0?v.arpu/v.ch:0;
+  const lc=v.cac>0?ltv/v.cac:0;
+  const pay=v.arpu>0?v.cac/v.arpu:0;
+  const nrr=(1+mgr/100)*100;
+  const s=sim(v);
+  const vadd=s.vir[s.vir.length-1];
+
+  $('k-v').textContent=K.toFixed(2);
+  $('mgr-v').textContent=(mgr>=0?'+':'')+mgr.toFixed(1)+'%';
+  $('ltvcac-v').textContent=lc.toFixed(1)+'x';
+  $('ltvcac-sub').textContent=lc>=3?'健全域（3x以上）':lc>=1?'要改善':'危険域';
+  $('final-v').textContent=s.final.toLocaleString();
+  $('final-sub').textContent=v.M+'ヶ月後';
+  $('ltv-v').textContent='¥'+Math.round(ltv).toLocaleString();
+  $('pay-v').textContent=pay.toFixed(1)+'ヶ月';
+  $('nrr-v').textContent=nrr.toFixed(1)+'%';
+  $('vadd-v').textContent=(+vadd).toLocaleString();
+
+  const kCls=K>1?'badge-green':K>=0.8?'badge-amber':'badge-red';
+  const kTxt=K>1?`K = ${K.toFixed(2)} — 超バイラル`:K>=0.8?`K = ${K.toFixed(2)} — 準バイラル`:`K = ${K.toFixed(2)} — 不足`;
+  const tb=$('top-badge');
+  tb.className='badge-k '+kCls;
+  $('top-badge-txt').textContent=kTxt;
+
+  drawChart(v,s);
+  drawHeat(v);
+}
+
+function mkLegend(items){
+  $('leg-row').innerHTML=items.map(x=>`<span class="leg"><span class="leg-dot" style="background:${x.c}"></span>${x.l}</span>`).join('');
+}
+
+function drawChart(v,s){
+  const ctx=$('gc').getContext('2d');
+  if(gChart)gChart.destroy();
+  let cfg;
+  if(curTab==='users'){
+    mkLegend([{c:'#185FA5',l:'オーガニック'},{c:'#1D9E75',l:'バイラル'}]);
+    cfg={type:'bar',data:{labels:s.labels,datasets:[
+      {label:'オーガニック',data:s.org,backgroundColor:'rgba(24,95,165,0.75)',borderColor:'#185FA5',borderWidth:0,stack:'a'},
+      {label:'バイラル',data:s.vir,backgroundColor:'rgba(29,158,117,0.75)',borderColor:'#1D9E75',borderWidth:0,stack:'a'}
+    ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{stacked:true,ticks:{color:'#888780',font:{size:10}},grid:{display:false}},y:{stacked:true,ticks:{color:'#888780',font:{size:10}}}}}};
+  } else if(curTab==='revenue'){
+    const r=simRev(v);
+    mkLegend([{c:'#534AB7',l:'累積収益（万円）'}]);
+    cfg={type:'line',data:{labels:r.labels,datasets:[{label:'累積収益',data:r.rev,borderColor:'#534AB7',backgroundColor:'rgba(83,74,183,0.08)',fill:true,tension:0.35,pointRadius:2,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#888780',font:{size:10}},grid:{display:false}},y:{ticks:{color:'#888780',font:{size:10}}}}}};
+  } else {
+    const c=simCyc(v);
+    mkLegend([{c:'#BA7517',l:'サイクル別ユーザー数'}]);
+    cfg={type:'line',data:{labels:c.labels,datasets:[{label:'ユーザー数',data:c.cnt,borderColor:'#BA7517',backgroundColor:'rgba(186,117,23,0.08)',fill:true,tension:0.35,pointRadius:2,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#888780',font:{size:10}},grid:{display:false}},y:{ticks:{color:'#888780',font:{size:10}}}}}};
+  }
+  gChart=new Chart(ctx,cfg);
+}
+
+function drawHeat(v){
+  const iV=[1,2,3,5,8,10], crV=[5,10,15,20,30,50];
+  const curI=Math.round(v.i), curCr=Math.round(v.cr*100);
+  let h=`<tr><th class="ht-label">招待 \\ CV</th>`;
+  crV.forEach(c=>h+=`<th>${c}%</th>`);
+  h+=`</tr>`;
+  iV.forEach(iv=>{
+    h+=`<tr><td class="ht-label">${iv}人</td>`;
+    crV.forEach(cr=>{
+      const k=iv*(cr/100);
+      const bg=k>1?'rgba(29,158,117,0.15)':k>=0.8?'rgba(186,117,23,0.15)':'rgba(216,90,48,0.15)';
+      const col=k>1?'#085041':k>=0.8?'#633806':'#4A1B0C';
+      const isCur=(iv===curI&&cr===curCr);
+      const outline=isCur?'outline:2px solid #185FA5;outline-offset:-1px;':'';
+      h+=`<td style="background:${bg};color:${col};${outline}">${k.toFixed(2)}</td>`;
+    });
+    h+=`</tr>`;
+  });
+  $('htable').innerHTML=h;
+}
+
+upd();
+</script>
