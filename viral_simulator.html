@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Viral Growth Simulator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f8f9fb;color:#1a1a1a;font-size:14px}
+.app{max-width:1100px;margin:0 auto;padding:24px 20px 48px}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;padding-bottom:18px;border-bottom:1px solid #e5e7eb;margin-bottom:20px}
+.tl{display:flex;align-items:center;gap:10px}
+.lm{width:32px;height:32px;border-radius:9px;background:#185FA5;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px}
+.tt{font-size:16px;font-weight:600;color:#111}
+.ts{font-size:12px;color:#6b7280;margin-top:1px}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:5px 12px;border-radius:20px}
+.pg{background:#dcfce7;color:#166534}.pa{background:#fef3c7;color:#92400e}.pr{background:#fee2e2;color:#991b1b}
+
+.mtog{display:flex;background:#f1f5f9;border-radius:10px;padding:4px;gap:3px;margin-bottom:10px}
+.mbtn{flex:1;font-size:13px;font-weight:500;padding:8px 12px;border:none;background:transparent;color:#6b7280;border-radius:7px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all .15s}
+.mbtn.on{background:#fff;color:#111;box-shadow:0 1px 3px rgba(0,0,0,.1);border:1px solid #e5e7eb}
+.mdesc{font-size:12px;color:#9ca3af;margin-bottom:20px}
+
+.krow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
+.kc{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px 16px;position:relative;overflow:hidden}
+.ka{position:absolute;top:0;left:0;width:4px;height:100%}
+.kl{font-size:11px;color:#9ca3af;letter-spacing:.04em;margin-bottom:6px;display:flex;align-items:center;gap:4px}
+.kv{font-size:24px;font-weight:700;color:#111;line-height:1}
+.ks{font-size:11px;color:#9ca3af;margin-top:4px}
+
+.mg{display:grid;grid-template-columns:268px 1fr;gap:14px;align-items:start}
+.pn{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:16px}
+.ph{font-size:11px;font-weight:600;color:#9ca3af;letter-spacing:.07em;margin-bottom:14px;display:flex;align-items:center;gap:5px;text-transform:uppercase}
+
+.sg{margin-bottom:12px}
+.st{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+.sn{font-size:12px;color:#4b5563}
+.sv{font-size:13px;font-weight:600;color:#111}
+input[type=range]{width:100%;height:4px;accent-color:#185FA5;cursor:pointer}
+.ir{margin-bottom:12px}
+.il{font-size:12px;color:#4b5563;margin-bottom:5px}
+.iw{display:flex;align-items:center;gap:7px}
+.iw input[type=number]{flex:1;padding:7px 10px;font-size:13px;border:1px solid #d1d5db;border-radius:8px;background:#f9fafb;color:#111;outline:none;font-family:inherit}
+.iw input[type=number]:focus{border-color:#185FA5;background:#fff}
+.iu{font-size:12px;color:#9ca3af;white-space:nowrap}
+.sep{height:1px;background:#f1f3f5;margin:12px 0}
+
+.rc{border-radius:10px;padding:14px;margin-top:14px;border:1.5px solid #bfdbfe;background:#eff6ff}
+.rct{font-size:11px;font-weight:600;color:#1e40af;letter-spacing:.04em;margin-bottom:10px;display:flex;align-items:center;gap:5px;text-transform:uppercase}
+.rg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ri{background:#fff;border-radius:8px;padding:10px 12px;border:1px solid #e0e7ff}
+.rl{font-size:10px;color:#6b7280;margin-bottom:3px}
+.rv{font-size:15px;font-weight:700;color:#111}
+.rn{font-size:10px;color:#9ca3af;margin-top:2px}
+
+.tbar{display:flex;gap:3px;margin-bottom:12px;background:#f1f5f9;padding:4px;border-radius:9px}
+.tab{flex:1;font-size:12px;padding:6px 4px;border:none;background:transparent;color:#6b7280;border-radius:6px;cursor:pointer;font-family:inherit;font-weight:500}
+.tab.on{background:#fff;color:#111;box-shadow:0 1px 2px rgba(0,0,0,.08);border:1px solid #e5e7eb}
+.lr{display:flex;gap:12px;margin-bottom:8px}
+.lg{display:flex;align-items:center;gap:5px;font-size:11px;color:#6b7280}
+.ld{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.cw{position:relative;width:100%;height:195px}
+
+.sg2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.mc{background:#f8fafc;border-radius:9px;padding:10px 12px;border:1px solid #f1f3f5}
+.ml{font-size:10px;color:#9ca3af;margin-bottom:4px}
+.mv{font-size:16px;font-weight:700;color:#111}
+
+.ht{border-collapse:collapse;width:100%;font-size:11px}
+.ht th{padding:6px 7px;color:#9ca3af;font-weight:500;text-align:center}
+.htl{text-align:left!important;color:#6b7280;font-weight:500;padding-right:10px!important}
+.ht td{padding:6px 7px;text-align:center;border-radius:5px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="app">
+
+<div class="topbar">
+  <div class="tl">
+    <div class="lm">📈</div>
+    <div><div class="tt">Viral Growth Simulator</div><div class="ts">バイラル係数・LTV・成長シミュレーション</div></div>
+  </div>
+  <span class="pill pg" id="tb"><span id="tbt">K = 1.00 — 超バイラル</span></span>
+</div>
+
+<div class="mtog">
+  <button class="mbtn on" id="bfwd" onclick="setMode('fwd')">⚙️ フォワード計算</button>
+  <button class="mbtn" id="brev" onclick="setMode('rev')">🎯 逆算モード（目標から逆算）</button>
+</div>
+<p class="mdesc" id="md">パラメーターを設定 → K係数・成長率・LTVをリアルタイム計算します</p>
+
+<div class="krow">
+  <div class="kc"><div class="ka" style="background:#185FA5"></div><div class="kl">K係数</div><div class="kv" id="kv">1.00</div><div class="ks">招待数 × CV率</div></div>
+  <div class="kc"><div class="ka" style="background:#1D9E75"></div><div class="kl">月次成長率</div><div class="kv" id="mv">+0.0%</div><div class="ks">チャーン考慮済み</div></div>
+  <div class="kc"><div class="ka" style="background:#BA7517"></div><div class="kl">LTV / CAC</div><div class="kv" id="lv">0.0x</div><div class="ks" id="ls">—</div></div>
+  <div class="kc"><div class="ka" style="background:#534AB7"></div><div class="kl">期末ユーザー数</div><div class="kv" id="fv">—</div><div class="ks" id="fs">—</div></div>
+</div>
+
+<div class="mg">
+  <div>
+    <div class="pn" id="fp">
+      <div class="ph">パラメーター</div>
+      <div class="sg"><div class="st"><span class="sn">招待数 / ユーザー</span><span class="sv" id="oi">5.0</span></div><input type="range" min="0.5" max="20" step="0.5" value="5" id="si"></div>
+      <div class="sg"><div class="st"><span class="sn">コンバージョン率</span><span class="sv" id="oc">20%</span></div><input type="range" min="1" max="100" step="1" value="20" id="sc"></div>
+      <div class="sg"><div class="st"><span class="sn">サイクルタイム（日）</span><span class="sv" id="oy">7日</span></div><input type="range" min="1" max="60" step="1" value="7" id="sy"></div>
+      <div class="sg"><div class="st"><span class="sn">月次チャーン率</span><span class="sv" id="oh">5.0%</span></div><input type="range" min="0" max="30" step="0.5" value="5" id="sh"></div>
+      <div class="sep"></div>
+      <div class="sg"><div class="st"><span class="sn">初期ユーザー数</span><span class="sv" id="on2">1,000</span></div><input type="range" min="10" max="10000" step="10" value="1000" id="sn2"></div>
+      <div class="sg"><div class="st"><span class="sn">ARPU（月次 ¥）</span><span class="sv" id="oa">¥3,000</span></div><input type="range" min="100" max="50000" step="100" value="3000" id="sa"></div>
+      <div class="sg"><div class="st"><span class="sn">CAC（獲得コスト ¥）</span><span class="sv" id="ok">¥5,000</span></div><input type="range" min="100" max="50000" step="100" value="5000" id="sk"></div>
+      <div class="sg"><div class="st"><span class="sn">期間（ヶ月）</span><span class="sv" id="om">12ヶ月</span></div><input type="range" min="3" max="24" step="1" value="12" id="sm"></div>
+    </div>
+
+    <div class="pn" id="rp" style="display:none">
+      <div class="ph">目標値を入力</div>
+      <div class="ir"><div class="il">目標ユーザー数</div><div class="iw"><input type="number" id="gu" value="10000" min="1"><span class="iu">人</span></div></div>
+      <div class="ir"><div class="il">達成期間</div><div class="iw"><input type="number" id="gm" value="12" min="1" max="60"><span class="iu">ヶ月</span></div></div>
+      <div class="ir"><div class="il">目標 LTV / CAC</div><div class="iw"><input type="number" id="gl" value="3" min="0.1" step="0.1"><span class="iu">x</span></div></div>
+      <div class="sep"></div>
+      <div class="ph" style="margin-bottom:10px">固定パラメーター</div>
+      <div class="ir"><div class="il">初期ユーザー数（現在値）</div><div class="iw"><input type="number" id="gn" value="1000" min="1"><span class="iu">人</span></div></div>
+      <div class="ir"><div class="il">月次チャーン率</div><div class="iw"><input type="number" id="gh" value="5" min="0" max="99" step="0.5"><span class="iu">%</span></div></div>
+      <div class="ir"><div class="il">サイクルタイム</div><div class="iw"><input type="number" id="gy" value="7" min="1" max="60"><span class="iu">日</span></div></div>
+      <div class="ir"><div class="il">ARPU（月次 ¥）</div><div class="iw"><input type="number" id="ga" value="3000" min="1"><span class="iu">¥</span></div></div>
+      <div class="ir"><div class="il">CAC（獲得コスト ¥）</div><div class="iw"><input type="number" id="gk" value="5000" min="1"><span class="iu">¥</span></div></div>
+      <div class="rc">
+        <div class="rct">🔍 逆算結果 — 必要なパラメーター</div>
+        <div class="rg">
+          <div class="ri"><div class="rl">必要 K係数</div><div class="rv" id="rk">—</div><div class="rn" id="rkn">—</div></div>
+          <div class="ri"><div class="rl">必要 月次成長率</div><div class="rv" id="rmg">—</div><div class="rn">純成長（チャーン後）</div></div>
+          <div class="ri"><div class="rl">必要 CV率（招待5人）</div><div class="rv" id="rcv">—</div><div class="rn" id="rcvn">—</div></div>
+          <div class="ri"><div class="rl">必要 招待数（CV20%）</div><div class="rv" id="rinv">—</div><div class="rn">人/ユーザー</div></div>
+          <div class="ri"><div class="rl">必要 ARPU</div><div class="rv" id="rarp">—</div><div class="rn">LTV/CAC達成（現CAC）</div></div>
+          <div class="ri"><div class="rl">最大 CAC</div><div class="rv" id="rcac">—</div><div class="rn">LTV/CAC達成（現ARPU）</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pn" style="margin-top:14px">
+      <div class="ph">補助指標</div>
+      <div class="sg2">
+        <div class="mc"><div class="ml">LTV</div><div class="mv" id="ltv">—</div></div>
+        <div class="mc"><div class="ml">回収期間</div><div class="mv" id="pay">—</div></div>
+        <div class="mc"><div class="ml">NRR</div><div class="mv" id="nrr">—</div></div>
+        <div class="mc"><div class="ml">バイラル追加</div><div class="mv" id="vad">—</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="pn">
+      <div class="ph">成長シミュレーション</div>
+      <div class="tbar">
+        <button class="tab on" onclick="sTab('u',this)">ユーザー推移</button>
+        <button class="tab" onclick="sTab('r',this)">累積収益</button>
+        <button class="tab" onclick="sTab('c',this)">サイクル別</button>
+      </div>
+      <div class="lr" id="lr"></div>
+      <div class="cw"><canvas id="gc" aria-label="バイラル成長シミュレーション"></canvas></div>
+    </div>
+    <div class="pn" style="margin-top:14px">
+      <div class="ph">感度分析 — K係数ヒートマップ</div>
+      <div style="overflow-x:auto"><table class="ht" id="ht"></table></div>
+      <div style="display:flex;gap:14px;margin-top:10px;font-size:11px;color:#6b7280;">
+        <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:rgba(29,158,117,0.3);margin-right:4px;vertical-align:middle"></span>K&gt;1 超バイラル</span>
+        <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:rgba(186,117,23,0.3);margin-right:4px;vertical-align:middle"></span>0.8≤K 準バイラル</span>
+        <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:rgba(216,90,48,0.3);margin-right:4px;vertical-align:middle"></span>K&lt;0.8 不足</span>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+let gC,cTab='u',mode='fwd';
+const $=x=>document.getElementById(x);
+
+[['si','oi',v=>parseFloat(v).toFixed(1)],['sc','oc',v=>v+'%'],['sy','oy',v=>v+'日'],['sh','oh',v=>parseFloat(v).toFixed(1)+'%'],
+ ['sn2','on2',v=>(+v).toLocaleString()],['sa','oa',v=>'¥'+(+v).toLocaleString()],['sk','ok',v=>'¥'+(+v).toLocaleString()],['sm','om',v=>v+'ヶ月']]
+.forEach(([id,out,fmt])=>$(id).addEventListener('input',()=>{$(out).textContent=fmt($(id).value);upd()}));
+['gu','gm','gl','gn','gh','gy','ga','gk'].forEach(id=>{const e=$(id);if(e)e.addEventListener('input',upd)});
+
+function setMode(m){
+  mode=m;
+  $('fp').style.display=m==='fwd'?'':'none';
+  $('rp').style.display=m==='rev'?'':'none';
+  $('bfwd').classList.toggle('on',m==='fwd');
+  $('brev').classList.toggle('on',m==='rev');
+  $('md').textContent=m==='fwd'
+    ?'パラメーターを設定 → K係数・成長率・LTVをリアルタイム計算します'
+    :'目標ユーザー数・期間・LTV/CACを入力 → 必要なK係数・CV率・招待数を逆算します';
+  upd();
+}
+
+function getFwd(){
+  return{i:parseFloat($('si').value),cr:parseFloat($('sc').value)/100,T:parseFloat($('sy').value),
+    ch:parseFloat($('sh').value)/100,n0:parseFloat($('sn2').value),arpu:parseFloat($('sa').value),
+    cac:parseFloat($('sk').value),M:parseInt($('sm').value)};
+}
+
+function calcRev(){
+  const gU=parseFloat($('gu').value)||10000,gM=parseInt($('gm').value)||12,gL=parseFloat($('gl').value)||3;
+  const n0=parseFloat($('gn').value)||1000,ch=parseFloat($('gh').value)/100||0.05;
+  const T=parseFloat($('gy').value)||7,arpu=parseFloat($('ga').value)||3000,cac=parseFloat($('gk').value)||5000;
+  const cpm=30/T,ratio=Math.max(gU/n0,1.001);
+  const nkM=Math.pow(ratio,1/gM)+ch;
+  const nK=Math.pow(nkM,1/cpm);
+  const nmgr=(nkM-1-ch)*100;
+  const ltv=ch>0?arpu/ch:0;
+  $('rk').textContent=nK.toFixed(2);
+  $('rkn').textContent=nK>1?'超バイラル域':nK>=0.8?'準バイラル域':'要改善';
+  $('rmg').textContent=(nmgr>=0?'+':'')+nmgr.toFixed(1)+'%';
+  const cvp=nK/5*100;
+  $('rcv').textContent=cvp>100?'100%超（困難）':cvp.toFixed(1)+'%';
+  $('rcvn').textContent=cvp>100?'招待数を増やす必要あり':'実現可能';
+  $('rinv').textContent=(nK/0.2).toFixed(1)+'人';
+  $('rarp').textContent='¥'+Math.round(gL*cac*ch).toLocaleString();
+  $('rcac').textContent='¥'+Math.round(ltv/gL).toLocaleString();
+  return{i:Math.max(0.1,nK/0.2),cr:Math.min(1,Math.max(0.01,nK/5)),T,ch,n0,arpu,cac,M:gM};
+}
+
+function sim(p){
+  const cpm=30/p.T,kc=p.i*p.cr,lb=[],og=[],vr=[];
+  let u=p.n0;
+  for(let m=0;m<=p.M;m++){
+    lb.push('M'+m);
+    const o=Math.max(0,Math.round(p.n0*Math.pow(1-p.ch,m)));
+    og.push(o);vr.push(Math.max(0,Math.round(u-o)));
+    u=Math.max(0,Math.round(u+u*(Math.pow(kc,cpm)-1)-u*p.ch));
+  }
+  return{lb,og,vr,fin:u};
+}
+
+function simRev2(p){
+  const cpm=30/p.T,kc=p.i*p.cr;
+  let u=p.n0,cum=0;const lb=['M0'],rv=[0];
+  for(let m=1;m<=p.M;m++){
+    lb.push('M'+m);cum+=u*p.arpu;rv.push(Math.round(cum/10000));
+    u=Math.max(0,Math.round(u+u*(Math.pow(kc,cpm)-1)-u*p.ch));
+  }
+  return{lb,rv};
+}
+
+function simCyc2(p){
+  const kc=p.i*p.cr,tot=Math.min(Math.ceil(p.M*30/p.T),32);
+  const lb=[],ct=[];let u=p.n0,cpc=p.ch/(30/p.T);
+  for(let c=0;c<=tot;c++){lb.push('C'+c);ct.push(Math.max(0,Math.round(u)));u=Math.max(0,u*kc-u*cpc+u);}
+  return{lb,ct};
+}
+
+function sTab(t,el){cTab=t;document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));el.classList.add('on');upd()}
+
+function upd(){
+  const p=mode==='fwd'?getFwd():calcRev();
+  const K=p.i*p.cr,cpm=30/p.T,kM=Math.pow(K,cpm),mgr=(kM-1-p.ch)*100;
+  const ltv=p.ch>0?p.arpu/p.ch:0,lc=p.cac>0?ltv/p.cac:0,pay=p.arpu>0?p.cac/p.arpu:0;
+  const s=sim(p),va=s.vr[s.vr.length-1];
+
+  $('kv').textContent=K.toFixed(2);
+  $('mv').textContent=(mgr>=0?'+':'')+mgr.toFixed(1)+'%';
+  $('lv').textContent=lc.toFixed(1)+'x';
+  $('ls').textContent=lc>=3?'健全域（3x以上）':lc>=1?'要改善':'危険域';
+  $('fv').textContent=s.fin.toLocaleString();
+  $('fs').textContent=p.M+'ヶ月後';
+  $('ltv').textContent='¥'+Math.round(ltv).toLocaleString();
+  $('pay').textContent=pay.toFixed(1)+'ヶ月';
+  $('nrr').textContent=((1+mgr/100)*100).toFixed(1)+'%';
+  $('vad').textContent=(+va).toLocaleString();
+
+  const cl=K>1?'pg':K>=0.8?'pa':'pr';
+  const tx=K>1?`K=${K.toFixed(2)} — 超バイラル`:K>=0.8?`K=${K.toFixed(2)} — 準バイラル`:`K=${K.toFixed(2)} — 不足`;
+  $('tb').className='pill '+cl;$('tbt').textContent=tx;
+  drawC(p,s);drawH(p);
+}
+
+function mkL(its){$('lr').innerHTML=its.map(x=>`<span class="lg"><span class="ld" style="background:${x.c}"></span>${x.l}</span>`).join('')}
+
+function drawC(p,s){
+  const ctx=$('gc').getContext('2d');
+  if(gC)gC.destroy();
+  let cfg;
+  if(cTab==='u'){
+    const ds=[
+      {label:'オーガニック',data:s.og,backgroundColor:'rgba(24,95,165,0.75)',borderWidth:0,stack:'a'},
+      {label:'バイラル',data:s.vr,backgroundColor:'rgba(29,158,117,0.75)',borderWidth:0,stack:'a'}
+    ];
+    const legs=[{c:'#185FA5',l:'オーガニック'},{c:'#1D9E75',l:'バイラル'}];
+    if(mode==='rev'){
+      const gu=parseFloat($('gu').value)||10000;
+      ds.push({type:'line',label:'目標',data:Array(s.lb.length).fill(gu),borderColor:'#E24B4A',borderWidth:2,borderDash:[5,4],pointRadius:0,fill:false,stack:undefined});
+      legs.push({c:'#E24B4A',l:'目標ライン'});
+    }
+    mkL(legs);
+    cfg={type:'bar',data:{labels:s.lb,datasets:ds},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{stacked:true,ticks:{color:'#9ca3af',font:{size:10}},grid:{display:false}},y:{stacked:true,ticks:{color:'#9ca3af',font:{size:10}}}}}};
+  } else if(cTab==='r'){
+    const rv=simRev2(p);
+    mkL([{c:'#534AB7',l:'累積収益（万円）'}]);
+    cfg={type:'line',data:{labels:rv.lb,datasets:[{label:'累積収益',data:rv.rv,borderColor:'#534AB7',backgroundColor:'rgba(83,74,183,0.1)',fill:true,tension:0.35,pointRadius:2,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#9ca3af',font:{size:10}},grid:{display:false}},y:{ticks:{color:'#9ca3af',font:{size:10}}}}}};
+  } else {
+    const cy=simCyc2(p);
+    mkL([{c:'#BA7517',l:'サイクル別ユーザー数'}]);
+    cfg={type:'line',data:{labels:cy.lb,datasets:[{label:'ユーザー数',data:cy.ct,borderColor:'#BA7517',backgroundColor:'rgba(186,117,23,0.1)',fill:true,tension:0.35,pointRadius:2,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#9ca3af',font:{size:10}},grid:{display:false}},y:{ticks:{color:'#9ca3af',font:{size:10}}}}}};
+  }
+  gC=new Chart(ctx,cfg);
+}
+
+function drawH(p){
+  const iV=[1,2,3,5,8,10],crV=[5,10,15,20,30,50],cK=p.i*p.cr;
+  let h=`<tr><th class="htl">招待\\CV</th>`;
+  crV.forEach(c=>h+=`<th>${c}%</th>`);h+=`</tr>`;
+  iV.forEach(iv=>{
+    h+=`<tr><td class="htl">${iv}人</td>`;
+    crV.forEach(cr=>{
+      const k=iv*(cr/100);
+      const bg=k>1?'rgba(29,158,117,0.2)':k>=0.8?'rgba(186,117,23,0.2)':'rgba(216,90,48,0.18)';
+      const col=k>1?'#065f46':k>=0.8?'#78350f':'#7f1d1d';
+      const near=Math.abs(k-cK)<0.15;
+      h+=`<td style="background:${bg};color:${col};${near?'outline:2px solid #185FA5;outline-offset:-1px;':''}">${k.toFixed(2)}</td>`;
+    });h+=`</tr>`;
+  });
+  $('ht').innerHTML=h;
+}
+
+upd();
+</script>
+</body>
+</html>
